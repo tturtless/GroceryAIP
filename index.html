@@ -605,8 +605,7 @@
         <div class="form-group">
             <label for="gemini-model">AIP Core Model Variant</label>
             <select id="gemini-model">
-                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
                 <option value="gemini-1.5-flash">gemini-1.5-flash</option>
             </select>
         </div>
@@ -942,23 +941,23 @@
         }
 
         // --- Optimized Fallback and Telemetry Execution Engine ---
-        function executeAIFallback(strategy, reasonMessage) {
+        function executeAIFallback(strategy, reasonMessage, attemptedUrl = "") {
             const outputBox = document.getElementById('ai-output');
+            let debugInfo = attemptedUrl ? `<br><small style="color:var(--text-muted); word-break: break-all;"><strong>Attempted Route:</strong> ${attemptedUrl}</small>` : '';
+            
             outputBox.innerHTML = `<strong>[AIP NETWORK RESILIENCE ENGINE]</strong>\n\n` + 
-                `<span style="color:var(--status-orange); font-weight:600;">Status Context: ${reasonMessage}</span>\n\n` +
+                `<span style="color:var(--status-orange); font-weight:600;">Status Context: ${reasonMessage}</span>\n` +
+                `${debugInfo}\n\n` +
                 `The local computational parser has built an automated deployment strategy fallback for: <strong>${strategy}</strong>\n\n` +
                 `• <strong>Meal Plan Target:</strong> Optimized allocation utilizing your active list objects (<em>${shoppingList[0]?.name || 'Primary Ingredients'}</em>).\n` +
                 `• <strong>iPhone Asset Viewport Optimization:</strong> Ingredients are compressed to conserve local physical walking layout constraints.\n` +
                 `• <strong>Proactive Substitution:</strong> If regional item outages are flagged, the runtime automatically shifts routing metrics to neighboring high-availability aisles.`;
         }
 
-        // Helper engine to route models safely to their correct base structural api version paths
+        // Explicit structural route constructor for standard Google model channels
         function buildGeminiUrl(model, apiKey) {
-            let apiVersion = "v1beta"; 
-            if (model.includes("gemini-2.5")) {
-                apiVersion = "v1"; // Correct API namespace mapping for generation 2.5 context paths
-            }
-            return `https://generativelanguage.googleapis.com/${apiVersion}/models/${model}:generateContent?key=${apiKey}`;
+            // Using /v1beta/ base explicitly to catch standardized Flash generation endpoints
+            return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
         }
 
         async function consultCulinaryAI() {
@@ -969,7 +968,7 @@
             const outputBox = document.getElementById('ai-output');
             const spinner = document.getElementById('ai-spinner');
 
-            const trackingPrompt = `Provide a meal plan or strategy for: ${strategy}. User data: ${userInput}. Active items list: ${JSON.stringify(shoppingList.map(i => i.name))}. Keep it concise for mobile displays.`;
+            const trackingPrompt = `You are an AI chef. Provide a meal plan or strategy for: ${strategy}. User context: ${userInput}. Active items list: ${JSON.stringify(shoppingList.map(i => i.name))}. Keep it concise for mobile displays.`;
 
             outputBox.innerHTML = '';
             outputBox.appendChild(spinner);
@@ -983,14 +982,15 @@
                 return;
             }
 
+            let targetUrl = "";
             try {
-                const targetUrl = buildGeminiUrl(modelSelect, apiKey);
+                targetUrl = buildGeminiUrl(modelSelect, apiKey);
                 
                 const response = await fetch(targetUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ contents: [{ parts: [{ text: trackingPrompt }] }] }),
-                    signal: AbortSignal.timeout(7000) // 7-Second Timeout Limit protects cellular dropouts
+                    signal: AbortSignal.timeout(8000) // 8-Second Timeout Limit protects cellular dropouts
                 });
                 
                 if (!response.ok) {
@@ -1003,11 +1003,11 @@
                 if (data.candidates && data.candidates[0].content.parts[0].text) {
                     outputBox.textContent = data.candidates[0].content.parts[0].text;
                 } else {
-                    executeAIFallback(strategy, "API Payload Returned Null Candidates");
+                    executeAIFallback(strategy, "API Payload Returned Null Candidates", targetUrl);
                 }
             } catch (err) {
                 spinner.style.display = 'none';
-                executeAIFallback(strategy, `Network Interface Timeout / Connection Error (${err.message})`);
+                executeAIFallback(strategy, `Network Interface Timeout / Connection Error (${err.message})`, targetUrl);
             }
         }
 
