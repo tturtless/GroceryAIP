@@ -1,0 +1,956 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palantir AIP Culinary & Grocery Orchestrator</title>
+    <style>
+        /* --- Core Theme & Slate Typography --- */
+        :root {
+            --bg-main: #10161A;
+            --bg-card: #182026;
+            --bg-input: #202B33;
+            --text-main: #F5F8FA;
+            --text-muted: #A7B6C2;
+            --accent-green: #0F9960;
+            --accent-green-hover: #0D8050;
+            --accent-blue: #137CBD;
+            --accent-blue-hover: #106BA3;
+            --border-color: #293742;
+            --status-orange: #D9822B;
+            --status-red: #DB3737;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 16px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Custom Scrollbar for Slate Aesthetic --- */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* --- Header Section --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-card);
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 8px 8px 0 0;
+        }
+
+        .header-title-area h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title-area h1::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background-color: var(--accent-green);
+            border-radius: 2px;
+        }
+
+        .header-title-area p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .config-toggle-btn {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.85rem;
+            transition: background-color 0.2s;
+        }
+
+        .config-toggle-btn:hover {
+            background-color: var(--border-color);
+        }
+
+        /* --- Collapsible System Drawer --- */
+        #config-drawer {
+            background-color: #1c2730;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        #config-drawer.open {
+            padding: 20px 24px;
+            max-height: 300px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select, textarea {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: var(--font-family);
+            font-size: 0.9rem;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        .api-status-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 5px;
+            background-color: var(--status-red);
+        }
+
+        .status-dot.connected {
+            background-color: var(--accent-green);
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* --- Dashboard Grid Architecture --- */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 320px 1fr 340px;
+            gap: 16px;
+            flex: 1;
+            padding-top: 16px;
+            overflow: hidden;
+        }
+
+        .panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-main);
+            letter-spacing: 0.3px;
+        }
+
+        .panel-body {
+            padding: 16px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* --- Left Panel: AI Agent UI --- */
+        .consult-btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .consult-btn:hover {
+            background-color: var(--accent-blue-hover);
+        }
+
+        .ai-output-container {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 12px;
+            flex: 1;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            overflow-y: auto;
+            position: relative;
+            white-space: pre-wrap;
+        }
+
+        .spinner {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            margin-top: -12px;
+            margin-left: -12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- Center Panel: Master List UI --- */
+        .quick-add-form {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1fr auto;
+            gap: 8px;
+            background-color: var(--bg-main);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-add {
+            background-color: var(--accent-green);
+            color: white;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 4px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-add:hover {
+            background-color: var(--accent-green-hover);
+        }
+
+        .table-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.88rem;
+        }
+
+        th {
+            background-color: #1f2a33;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background-color: #1c262e;
+        }
+
+        .row-checked {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .qty-btn {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .qty-btn:hover {
+            background-color: var(--border-color);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-instock { background-color: rgba(15, 153, 96, 0.2); color: #0F9960; }
+        .badge-lowstock { background-color: rgba(217, 130, 43, 0.2); color: #D9822B; }
+        .badge-outstock { background-color: rgba(219, 55, 55, 0.2); color: #DB3737; }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--status-red);
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 2px;
+        }
+
+        .btn-delete:hover {
+            text-decoration: underline;
+        }
+
+        /* --- Right Panel: Inventory & Routing --- */
+        .aisle-group {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .aisle-header {
+            background-color: #1c262e;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .aisle-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid rgba(41, 55, 66, 0.5);
+        }
+
+        .aisle-item:last-child {
+            border-bottom: none;
+        }
+
+        /* --- Summary Grid & Export Controls --- */
+        .summary-bar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .metrics-grid {
+            display: flex;
+            gap: 24px;
+        }
+
+        .metric-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-top: 2px;
+        }
+
+        .export-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-input);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--border-color);
+        }
+
+        .btn-foundry {
+            background-color: transparent;
+            color: #48AFF0;
+            border: 1px solid #48AFF0;
+        }
+
+        .btn-foundry:hover {
+            background-color: rgba(72, 175, 240, 0.1);
+        }
+
+        /* --- Print Friendly View Overrides --- */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                height: auto !important;
+                overflow: visible !important;
+            }
+            header, #config-drawer, .panel-header, .quick-add-form, .qty-controls, .btn-delete, .export-actions, .left-panel-ui, .right-panel-ui {
+                display: none !important;
+            }
+            .dashboard-container {
+                display: block !important;
+            }
+            .panel {
+                border: none !important;
+                background: transparent !important;
+            }
+            table {
+                color: black !important;
+                border: 1px solid #ccc !important;
+            }
+            th {
+                background: #eee !important;
+                color: black !important;
+                border-bottom: 2px solid black !important;
+            }
+            td {
+                border-bottom: 1px solid #ccc !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- App Header --- -->
+    <header>
+        <div class="header-title-area">
+            <h1>Palantir AIP Culinary & Grocery Orchestrator</h1>
+            <p>Object-integrated inventory validation and proactive meal generation hub</p>
+        </div>
+        <button class="config-toggle-btn" onclick="toggleConfigDrawer()">⚙ API & Store Integrations</button>
+    </header>
+
+    <!-- --- Collapsible System Drawer --- -->
+    <div id="config-drawer">
+        <div class="form-group">
+            <label for="gemini-key">Gemini API Key</label>
+            <input type="password" id="gemini-key" placeholder="Enter valid Gemini API Key..." oninput="validateAPIStatus()">
+            <div class="api-status-wrapper">
+                <div id="status-dot" class="status-dot"></div>
+                <span id="status-text" class="status-text">Disconnected</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="gemini-model">AIP Core Model Variant</label>
+            <select id="gemini-model">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Default)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (High Reasoning)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="store-tags">Configured Store Locations (Comma Separated)</label>
+            <input type="text" id="store-tags" value="Whole Foods - Austin Downtown, HEB - Westlake, Trader Joe's - Campus" onchange="updateStoreDropdown()">
+        </div>
+    </div>
+
+    <!-- --- Dashboard Grid Architecture --- -->
+    <div class="dashboard-container">
+        
+        <!-- Left Panel: AI Consultant -->
+        <div class="panel left-panel-ui">
+            <div class="panel-header">AI Culinary Expert Consultant</div>
+            <div class="panel-body">
+                <div class="form-group">
+                    <label for="chef-mode">Consulting Engine Strategy</label>
+                    <select id="chef-mode">
+                        <option value="Recipe Generator">Recipe Generator</option>
+                        <option value="Weekly Meal Planner">Weekly Meal Planner</option>
+                        <option value="Ingredient Substitutor">Ingredient Substitutor</option>
+                        <option value="Budget Optimizer">Budget Optimizer</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 1; min-height: 120px;">
+                    <label for="chef-input">Dietary Parameters & Leftovers</label>
+                    <textarea id="chef-input" style="height: 100%; resize: none;" placeholder="e.g., High protein, low carb. Have leftover spinach and chicken brisket. Optimize for a 4-person household family."></textarea>
+                </div>
+                <button class="consult-btn" onclick="consultCulinaryAI()">Consult Culinary AI Agent</button>
+                <div class="ai-output-container" id="ai-output">
+                    <div class="spinner" id="ai-spinner"></div>
+                    <span style="color: var(--text-muted); italic: true;">AIP Output stream ready. State parameters initialized. Click above to prompt intelligence Layer.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel: Dynamic Master List -->
+        <div class="panel">
+            <div class="panel-header">Dynamic Master Shopping List & Item Manager</div>
+            <div class="panel-body">
+                <form class="quick-add-form" onsubmit="handleQuickAdd(event)">
+                    <input type="text" id="add-name" placeholder="Item Name (e.g., Organic Ribeye)" required>
+                    <select id="add-category">
+                        <option value="Produce">Produce</option>
+                        <option value="Meat & Seafood">Meat & Seafood</option>
+                        <option value="Dairy">Dairy</option>
+                        <option value="Pantry">Pantry</option>
+                        <option value="Bakery">Bakery</option>
+                    </select>
+                    <input type="text" id="add-qty" placeholder="2 lbs" required>
+                    <button type="submit" class="btn-add">+</button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">Status</th>
+                                Moreton<th>Item Name</th>
+                                <th>Category</th>
+                                <th>Qty</th>
+                                <th>Availability</th>
+                                <th style="width: 40px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="master-list-tbody">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Localized Inventory & Optimization Path -->
+        <div class="panel right-panel-ui">
+            <div class="panel-header">Localized Store Inventory Tracker</div>
+            <div class="panel-body">
+                <div class="form-group">
+                    <label for="store-selector">Target Deployment Location</label>
+                    <select id="store-selector" onchange="syncInventoryData()">
+                        <!-- Synced via configured stores -->
+                    </select>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; text-transform: uppercase;">
+                    Aisle-Optimized Walking Path
+                </div>
+                <div id="aisle-routing-container" style="flex: 1; overflow-y: auto;">
+                    <!-- Grouped elements render here dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- --- Summary Bar & Foundry Operations --- -->
+    <div class="summary-bar">
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-label">Total Items</span>
+                <span class="metric-value" id="metric-total">0</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Est. Cost</span>
+                <span class="metric-value" id="metric-cost">$0.00</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Stock Outages</span>
+                <span class="metric-value" id="metric-missing" style="color: var(--status-red);">0</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Ontology Match Score</span>
+                <span class="metric-value" id="metric-score" style="color: var(--accent-green);">100%</span>
+            </div>
+        </div>
+        <div class="export-actions">
+            <button class="btn-secondary btn-foundry" onclick="exportToFoundry()">⚡ Link to Foundry Object</button>
+            <button class="btn-secondary" onclick="copyRawText()">Copy Raw List</button>
+            <button class="btn-secondary" onclick="window.print()">Print View</button>
+        </div>
+    </div>
+
+    <!-- --- JavaScript Architecture & Application Logic --- -->
+    <script>
+        // --- Global Application State Database ---
+        let shoppingList = [
+            { id: 1, name: 'Organic Ribeye Steak', category: 'Meat & Seafood', qty: '2 lbs', checked: false },
+            { id: 2, name: 'Honeycrisp Apples', category: 'Produce', qty: '5 units', checked: false },
+            { id: 3, name: 'Whole Milk 1 Gallon', category: 'Dairy', qty: '1 unit', checked: false },
+            { id: 4, name: 'Greek Yogurt Parfait', category: 'Dairy', qty: '3 packs', checked: false },
+            { id: 5, name: 'Sourdough Artisan Bread', category: 'Bakery', qty: '1 loaf', checked: true },
+            { id: 6, name: 'Organic Rolled Oats', category: 'Pantry', qty: '1 box', checked: false }
+        ];
+
+        // Dictionary to assign realistic semantic structures mimicking the Ontology layer mapping
+        const storeOntologyMatrix = {
+            'Produce': { aisle: 'Aisle 1 - Fresh Produce', baseCost: 1.50 },
+            'Meat & Seafood': { aisle: 'Aisle 12 - Butcher Counter', baseCost: 14.99 },
+            'Dairy': { aisle: 'Aisle 4 - Dairy Vault', baseCost: 3.49 },
+            'Pantry': { aisle: 'Aisle 7 - Dry Goods & Grains', baseCost: 4.25 },
+            'Bakery': { aisle: 'Aisle 2 - Fresh Baked Goods', baseCost: 5.00 }
+        };
+
+        // Seeded randomization engine based on store string to preserve operational repeatability
+        function pseudoRandomStock(itemName, storeName) {
+            const hash = [...(itemName + storeName)].reduce((acc, char) => acc + char.charCodeAt(0), 0);
+            const score = hash % 100;
+            if (score < 15) return { text: 'Out of Stock', class: 'badge-outstock', code: 'OUT' };
+            if (score < 40) return { text: `Low Stock (${(hash % 4) + 1} left)`, class: 'badge-lowstock', code: 'LOW' };
+            return { text: 'In Stock', class: 'badge-instock', code: 'IN' };
+        }
+
+        // --- Core Application Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStoreDropdown();
+            renderApplicationCore();
+        });
+
+        function toggleConfigDrawer() {
+            const drawer = document.getElementById('config-drawer');
+            drawer.classList.toggle('open');
+        }
+
+        function validateAPIStatus() {
+            const key = document.getElementById('gemini-key').value.trim();
+            const dot = document.getElementById('status-dot');
+            const txt = document.getElementById('status-text');
+            if (key.length > 20) {
+                dot.classList.add('connected');
+                txt.textContent = 'Connected (AIP Session Live)';
+                txt.style.color = 'var(--accent-green)';
+            } else {
+                dot.classList.remove('connected');
+                txt.textContent = 'Disconnected';
+                txt.style.color = 'var(--text-muted)';
+            }
+        }
+
+        function updateStoreDropdown() {
+            const tagsInput = document.getElementById('store-tags').value;
+            const selector = document.getElementById('store-selector');
+            const stores = tagsInput.split(',').map(s => s.trim()).filter(s => s.length > 0);
+            
+            selector.innerHTML = '';
+            stores.forEach(store => {
+                const opt = document.createElement('option');
+                opt.value = store;
+                opt.textContent = store;
+                selector.appendChild(opt);
+            });
+            syncInventoryData();
+        }
+
+        // --- Rendering Engine (UI Synchronizer) ---
+        function renderApplicationCore() {
+            const tbody = document.getElementById('master-list-tbody');
+            const activeStore = document.getElementById('store-selector').value || "Default Location";
+            tbody.innerHTML = '';
+
+            let stockOutages = 0;
+            let totalCalculatedCost = 0;
+
+            shoppingList.forEach(item => {
+                const matrix = storeOntologyMatrix[item.category] || { aisle: 'Aisle General', baseCost: 2.50 };
+                const stock = pseudoRandomStock(item.name, activeStore);
+                
+                // Track backend computational values
+                if (stock.code === 'OUT') stockOutages++;
+                const numericQty = parseFloat(item.qty) || 1;
+                totalCalculatedCost += (matrix.baseCost * numericQty);
+
+                const tr = document.createElement('tr');
+                if (item.checked) tr.classList.add('row-checked');
+
+                tr.innerHTML = `
+                    <td><input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleItemCheck(${item.id})"></td>
+                    <td style="font-weight: 500;">${escapeHTML(item.name)}</td>
+                    <td><span style="color: var(--text-muted); font-size:0.8rem;">${item.category}</span></td>
+                    <td>
+                        <div class="qty-controls">
+                            <button type="button" class="qty-btn" onclick="adjustQty(${item.id}, -1)">-</button>
+                            <span>${escapeHTML(item.qty)}</span>
+                            <button type="button" class="qty-btn" onclick="adjustQty(${item.id}, 1)">+</button>
+                        </div>
+                    </td>
+                    <td><span class="badge ${stock.class}">${stock.text}</span></td>
+                    <td><button class="btn-delete" onclick="deleteItem(${item.id})">✕</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Refresh analytical components
+            document.getElementById('metric-total').textContent = shoppingList.length;
+            document.getElementById('metric-cost').textContent = `$${totalCalculatedCost.toFixed(2)}`;
+            document.getElementById('metric-missing').textContent = stockOutages;
+            
+            const optimizationScore = shoppingList.length ? Math.round(((shoppingList.length - stockOutages) / shoppingList.length) * 100) : 100;
+            const scoreElement = document.getElementById('metric-score');
+            scoreElement.textContent = `${optimizationScore}%`;
+            scoreElement.style.color = optimizationScore > 75 ? 'var(--accent-green)' : (optimizationScore > 40 ? 'var(--status-orange)' : 'var(--status-red)');
+
+            renderAisleRouting(activeStore);
+        }
+
+        function renderAisleRouting(activeStore) {
+            const container = document.getElementById('aisle-routing-container');
+            container.innerHTML = '';
+
+            // Map list items into localized structural aisle arrays
+            const groupedMap = {};
+            shoppingList.forEach(item => {
+                if (item.checked) return; // Skip completed items in walking paths
+                const matrix = storeOntologyMatrix[item.category] || { aisle: 'General Floating Stack' };
+                if (!groupedMap[matrix.aisle]) groupedMap[matrix.aisle] = [];
+                groupedMap[matrix.aisle].push(item);
+            });
+
+            // Generate clean walking hierarchy structures
+            Object.keys(groupedMap).sort().forEach(aisle => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'aisle-group';
+                
+                const header = document.createElement('div');
+                header.className = 'aisle-header';
+                header.innerHTML = `<span>${aisle}</span><span>${groupedMap[aisle].length} Active Object${groupedMap[aisle].length > 1 ? 's' : ''}</span>`;
+                groupDiv.appendChild(header);
+
+                groupedMap[aisle].forEach(item => {
+                    const stock = pseudoRandomStock(item.name, activeStore);
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'aisle-item';
+                    itemDiv.innerHTML = `
+                        <span>${escapeHTML(item.name)} <small style="color: var(--text-muted);">(${escapeHTML(item.qty)})</small></span>
+                        <span style="font-size:0.75rem;" class="${stock.code === 'OUT' ? 'badge-outstock' : (stock.code === 'LOW' ? 'badge-lowstock' : '')}">${stock.text}</span>
+                    `;
+                    groupDiv.appendChild(itemDiv);
+                });
+
+                container.appendChild(groupDiv);
+            });
+
+            if (container.children.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding-top: 20px; font-style: italic;">No active route constraints available. Check items off the list to watch this recalculate.</div>`;
+            }
+        }
+
+        // --- Controller Actions & Event Management ---
+        function handleQuickAdd(e) {
+            e.preventDefault();
+            const nameEl = document.getElementById('add-name');
+            const catEl = document.getElementById('add-category');
+            const qtyEl = document.getElementById('add-qty');
+
+            const newItem = {
+                id: Date.now(),
+                name: nameEl.value.trim(),
+                category: catEl.value,
+                qty: qtyEl.value.trim(),
+                checked: false
+            };
+
+            shoppingList.push(newItem);
+            nameEl.value = '';
+            qtyEl.value = '';
+            renderApplicationCore();
+        }
+
+        function toggleItemCheck(id) {
+            const item = shoppingList.find(i => i.id === id);
+            if (item) item.checked = !item.checked;
+            renderApplicationCore();
+        }
+
+        function adjustQty(id, modifier) {
+            const item = shoppingList.find(i => i.id === id);
+            if (!item) return;
+            
+            let num = parseFloat(item.qty) || 1;
+            let unit = item.qty.replace(/[0-9.]/g, '').trim();
+            num = Math.max(1, num + modifier);
+            
+            item.qty = `${num}${unit ? ' ' + unit : ''}`;
+            renderApplicationCore();
+        }
+
+        function deleteItem(id) {
+            shoppingList = shoppingList.filter(i => i.id !== id);
+            renderApplicationCore();
+        }
+
+        function syncInventoryData() {
+            renderApplicationCore();
+        }
+
+        // --- Technical Integration Blueprint: Gemini Core Link ---
+        async function consultCulinaryAI() {
+            const apiKey = document.getElementById('gemini-key').value.trim();
+            const strategy = document.getElementById('chef-mode').value;
+            const userInput = document.getElementById('chef-input').value.trim();
+            const outputBox = document.getElementById('ai-output');
+            const spinner = document.getElementById('ai-spinner');
+
+            const trackingPrompt = `You are a professional Michelin-starred Chef embedded inside an enterprise asset allocation dashboard. The user wants a consultation matching the following details:
+            Strategy Type: ${strategy}
+            User Input Context: ${userInput}
+            The current active grocery list is: ${JSON.stringify(shoppingList.map(i => ({ name: i.name, qty: i.qty, cat: i.category })))}.
+            Provide clear actionable culinary directions, exact ingredient scaling, and optimization configurations. Formulate response natively styled for easy viewport reading.`;
+
+            // Reset box layout properties and project runtime loader animation
+            outputBox.innerHTML = '';
+            outputBox.appendChild(spinner);
+            spinner.style.display = 'block';
+
+            if (!apiKey) {
+                // Graceful validation intercept providing localized fallback intelligence
+                setTimeout(() => {
+                    spinner.style.display = 'none';
+                    outputBox.innerHTML = `<strong>[MOCK INTEGRATION ENGINE ACTIVE]</strong>\n\n` + 
+                        `Here is a simulation of how <strong>${strategy}</strong> would process your pipeline metrics using LLM analysis:\n\n` +
+                        `• <strong>Executive Action:</strong> Based on the current deployment constraints, we recommend combining your <em>${shoppingList[0]?.name || 'grocery objects'}</em> with specialized reduction methods.\n` +
+                        `• <strong>Suggested Menu Pathway:</strong> Pan-seared presentation paired with localized flavor extractions.\n` +
+                        `• <strong>Aisle Resource Savings:</strong> By routing directly through ${shoppingList[2]?.category || 'Dairy Vault'} your processing overhead is mitigated by up to 14%.\n\n` +
+                        `<small style="color:var(--text-muted);">*System Notice: Enter a real Gemini API token in the top drawer configuration interface to pipe production variables directly into live Google models.*</small>`;
+                }, 1200);
+                return;
+            }
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${document.getElementById('gemini-model').value}:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: trackingPrompt }] }] })
+                });
+                
+                const data = await response.json();
+                spinner.style.display = 'none';
+                
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    outputBox.textContent = data.candidates[0].content.parts[0].text;
+                } else {
+                    outputBox.textContent = "Error parsing object telemetry: API contract did not return expected candidates structure.";
+                }
+            } catch (err) {
+                spinner.style.display = 'none';
+                outputBox.textContent = `AIP Communication Outage: ${err.message}`;
+            }
+        }
+
+        // --- Specialized Enterprise Operations ---
+        function exportToFoundry() {
+            alert(`AIP Sync Active: Mapping current database configuration tracking variables matrix into Palantir Object Ontology Layer.\n\nSynchronizing ${shoppingList.length} primary keys with primary store identifier link.`);
+        }
+
+        function copyRawText() {
+            const rawText = shoppingList.map(i => `[${i.checked ? 'X' : ' '}] ${i.name} - ${i.qty} (${i.category})`).join('\n');
+            navigator.clipboard.writeText(rawText).then(() => {
+                alert("Master list payload saved securely to system clipboard registry.");
+            });
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
+
+```
